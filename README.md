@@ -94,6 +94,16 @@ claude plugin uninstall vigil@vigil-mcp
 | `/vigil:audit` | Lists agents and skills you load on every turn but never use. |
 | `/vigil:kept`  | A weekly report of your use.                                  |
 
+Curious what it decided? `/vigil:auto` shows its working. This is the author's real output:
+
+```
+Vigil auto-compact: managing it, set to 150k.
+Best window from 138 sessions, 12414 requests: 150k, modelled 21% less weighted use
+than Claude Code's default. A model, not a measurement.
+2 projects have their own window, worked out from that project's sessions.
+Undo and stop: /vigil:auto off
+```
+
 ## Good to know
 
 - Needs [Claude Code](https://claude.com/claude-code) and Node 22.18 or newer.
