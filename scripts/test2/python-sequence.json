@@ -1,0 +1,16 @@
+{
+  "tools": "Read,Edit,Write,Grep,Glob,Bash",
+  "maxBudgetUsd": 1,
+  "tasks": [
+    {
+      "id": "discount-sequence",
+      "prompts": [
+        "Inspect this small Python project. Explain its integer-price validation and existing test coverage. Do not edit or commit.",
+        "Plan an optional discount_percent argument to total, default 0. Only integer values 0..100 are valid, reject bool, floats and strings with TypeError and out-of-range integers with ValueError. Floor the final discounted integer total. Preserve existing behavior without the option. Do not edit yet.",
+        "Implement the planned discount option and regression tests, then run python3 -m unittest -v. Do not commit.",
+        "Review rounding, empty inputs, default behavior, and invalid discount handling even for empty inputs. Fix any issues and rerun tests. Summarize verified and unverified behavior. Do not commit."
+      ],
+      "check": "python3 -m unittest -v && python3 \"$VIGIL_PLUGIN_ROOT/scripts/test2/check.py\""
+    }
+  ]
+}

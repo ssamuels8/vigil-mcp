@@ -1,0 +1,13 @@
+{
+  "name": "vigil-mcp",
+  "owner": {
+    "name": "Vigil"
+  },
+  "plugins": [
+    {
+      "name": "vigil",
+      "source": "./",
+      "description": "Makes a Claude Code limit last longer: sets the auto-compact window from your own history. Local only, no network or telemetry."
+    }
+  ]
+}

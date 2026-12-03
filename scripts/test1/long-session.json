@@ -1,0 +1,18 @@
+{
+  "setup": "test -d \"$VIGIL_TEST_REPO/node_modules\" && ln -s \"$VIGIL_TEST_REPO/node_modules\" node_modules",
+  "tools": "Read,Edit,Write,Grep,Glob,Bash",
+  "maxBudgetUsd": 2,
+  "tasks": [
+    {
+      "id": "powered-by-sequence",
+      "prompts": [
+        "Inspect the request dispatch and app setting paths in this Express checkout. Explain how x-powered-by is set, naming the functions and files. Do not edit yet. Do not read outside this checkout or commit anything.",
+        "Inspect neighboring tests, application defaults, and examples relevant to a configurable X-Powered-By header. Propose compatibility cases: default Express, custom Acme, and disabling x-powered-by. Do not edit yet.",
+        "Implement app.set('powered by', 'Acme') to customize X-Powered-By. Preserve the default Express value and let disabling x-powered-by suppress the header. Add focused tests for all three cases. Do not commit.",
+        "Run the focused header tests and inspect the complete diff. Fix issues caused by your change. Do not run network commands or commit.",
+        "Review compatibility with applications that never set powered by and applications that disable x-powered-by. Add any missing regression test. Summarize exactly what passed and what was not tested. Do not commit."
+      ],
+      "check": "node \"$VIGIL_PLUGIN_ROOT/scripts/test1/check.cjs\" poweredby && ./node_modules/.bin/mocha --require test/support/env --reporter dot --check-leaks test/ test/acceptance/ --retries 3"
+    }
+  ]
+}

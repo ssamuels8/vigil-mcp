@@ -1,0 +1,15 @@
+{
+  "setup": "npm ci",
+  "tools": "Read,Edit,Write,Grep,Glob,Bash",
+  "tasks": [
+    {
+      "id": "example-fix",
+      "prompt": "Describe one real task here, as you would type it.",
+      "check": "npm test"
+    },
+    {
+      "id": "example-judged",
+      "prompt": "A task with no automatic check: success is judged by hand from the saved diff."
+    }
+  ]
+}

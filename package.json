@@ -1,0 +1,30 @@
+{
+  "name": "vigil-mcp",
+  "version": "0.5.0",
+  "description": "Makes a Claude Code limit last longer: sets the auto-compact window from your own history. Local only, no network or telemetry.",
+  "repository": "github:ssamuels8/vigil-mcp",
+  "bin": {
+    "vigil-mcp": "scripts/install.mjs"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "esbuild src/hook.ts src/cli.ts src/statusline.ts --bundle --splitting --format=esm --platform=node --target=node20 --minify --outdir=dist --banner:js=\"import{createRequire as __cr}from'node:module';import{fileURLToPath as __fu}from'node:url';import{dirname as __dn}from'node:path';const require=__cr(import.meta.url),__filename=__fu(import.meta.url),__dirname=__dn(__filename);\"",
+    "test": "npm run format:check && node --test test/*.test.ts && npm run benchmark",
+    "test:dist": "npm run build && VIGIL_HOOK=dist/hook.js node --test test/*.test.ts && VIGIL_HOOK=dist/hook.js node scripts/benchmark.mjs",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.{mjs,cjs,json}\" \"test/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.{mjs,cjs,json}\" \"test/**/*.ts\"",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "prettier": "3.8.1",
+    "typescript": "^5.9.0"
+  }
+}

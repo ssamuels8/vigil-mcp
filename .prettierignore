@@ -1,0 +1,6 @@
+node_modules/
+dist/
+results/
+# Frozen while the external long experiment is running.
+scripts/test1/check.cjs
+scripts/test1/shared-long.json

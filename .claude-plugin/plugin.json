@@ -1,0 +1,6 @@
+{
+  "name": "vigil",
+  "version": "0.5.0",
+  "description": "Makes a Claude Code limit last longer: sets the auto-compact window from your own history. Local only, no network or telemetry.",
+  "license": "MIT"
+}
