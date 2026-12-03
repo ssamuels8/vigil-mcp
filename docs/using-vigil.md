@@ -14,8 +14,8 @@ Start a new session. Nothing else to set up.
 
 1. **Day one.** Vigil sets Claude Code's auto-compact window to 150k. One line in the terminal tells
    you the value, what was there before, and how to undo it.
-2. **Every day after.** In the background it reads your local session logs (numbers only, never
-   text) and works out which window would cost you least. If a better one exists, it switches
+2. **Every day after.** In the background it reads your local session logs (usage numbers and which
+   folder a session ran in, never text) and works out which window would cost you least. If a better one exists, it switches
    quietly.
 3. **While you work.** When a session reaches the window, Claude Code compacts it by itself. Vigil
    tells the compaction what to keep: the goal, decisions, files, checks run, and what is left.
@@ -38,6 +38,8 @@ You do not need to run any command.
 ## What it will not do
 
 - It changes one key, `autoCompactWindow`, in `~/.claude/settings.json`. Nothing else.
+- A project with enough history of its own gets its own value, in that project's personal
+  settings file (`.claude/settings.local.json`). It is never written where git would show a change.
 - If you set that key yourself, your value stays.
 - It never moves or deletes your agents or skills. `/vigil:audit` only prepares scripts you can run.
 - No network calls. No telemetry. Session text is never read or stored.
@@ -48,7 +50,7 @@ You do not need to run any command.
 - **Measured:** compacting at about 100k made the rest of a task cost 21 to 73% less in three live
   rounds, with tests still passing. Over the whole task that was 7 to 36% less.
 - **Measured:** removing unused agents cut one setup's per-turn load from 57,540 to 41,877 tokens.
-- **Estimated:** for the author's history, a 150k window models as 22% less use than Claude Code's
+- **Estimated:** for the author's history, a 150k window models as 21% less use than Claude Code's
   default.
 - **Not measured:** how much longer a real subscription limit lasts. Results will differ by person.
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-12-03
+
+- A window per project. A project with enough history of its own (about 300 requests and three
+  long sessions) whose best window differs from your personal one gets its own value, written to
+  that project's personal settings file (`.claude/settings.local.json`). Checked live: a project
+  value of 100k won over a personal 150k and compacted near 70k.
+- Same rules as before: one key, a value you set is never overridden, nothing is written where git
+  would show it as a change, and `/vigil:auto off` puts every file back exactly.
+- To do this the scan now notes which folder a session ran in. It is never printed or reported.
+
 ## 0.5.0 — 2026-12-03
 
 - The model now follows 61 real compactions: a session comes back at its start-up size plus about

@@ -36,6 +36,11 @@ export type History = {
   unreadable: number;
   malformed: number;
   toolCounts: Map<string, { count: number; last: number }>;
+  /**
+   * The folder each session ran in, by session number. Used only to tune a setting per project;
+   * never printed, never part of a report.
+   */
+  folders?: Map<number, string>;
 };
 export const historyRoot = () => join(homedir(), '.claude', 'projects');
 export const weighted = (usage: Omit<Usage, 'context'>) =>
@@ -109,6 +114,7 @@ export async function scanHistory(root = historyRoot()): Promise<History> {
     unreadable: 0,
     malformed: 0,
     toolCounts: new Map(),
+    folders: new Map(),
   };
   const messages = new Map<string, Turn>();
   const seenTools = new Set<string>();
@@ -145,6 +151,8 @@ export async function scanHistory(root = historyRoot()): Promise<History> {
             history.malformed++;
             continue;
           }
+          if (typeof message?.cwd === 'string' && !history.folders!.has(session))
+            history.folders!.set(session, message.cwd);
           if (message?.type === 'system' && message.subtype === 'compact_boundary') {
             const n = message.compactMetadata?.preTokens;
             pending = {

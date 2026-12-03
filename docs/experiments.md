@@ -48,7 +48,7 @@ A passing task check must verify behavior, not merely that a report file exists.
 Create a local `results/audited-settings.json` yourself, e.g.:
 
 ```json
-{"enabledPlugins":{"unneeded-plugin@marketplace":false}}
+{ "enabledPlugins": { "unneeded-plugin@marketplace": false } }
 ```
 
 Use real names from `/vigil:audit`; current token attribution is unknown, so this is
@@ -217,7 +217,6 @@ first-request number. To repeat both baseline arms, omit `--normal-only` (**6 se
 Baseline and shared runners refuse existing output directories so earlier evidence
 is not overwritten. New result folders are private and ignored by git.
 
-
 ### Saved short handoff result, updated 2 Dec
 
 Three pairs completed (36 CLI calls, nine distinct sessions including fresh restarts).
@@ -238,13 +237,13 @@ was wrong and has been corrected: short handoff work showed no clear cost differ
 All commands below default to a dry-run plan; --run is the spending action. New result
 directories are required. No authentication probes, credential copying or keep-alives.
 
-| Question | Command | Sessions / caps |
-|---|---|---|
-| Do terminal-only notices affect print-mode context? | `node scripts/notice-check.mjs --run` | 2; $0.25 per prompt |
-| Does shortening a truly 200k session help? | `node scripts/paired.mjs --shared --repo ../express-test --tasks scripts/test1/shared-200k.json --out results/shared-200k --run` | Up to 15; 150 prompts maximum, $2/prompt, $240 estimated total cap |
-| Does compacting before a cold resume help? | `node scripts/paired.mjs --cold --repo ../express-test --tasks scripts/test1/shared-long.json --threshold 100000 --idle-minutes 61 --out results/cold-long --run` | Up to 12; 129 prompts, $2/prompt, $240 estimated total cap; 366 idle minutes |
-| Can concise prose reduce total use without harm? | `node scripts/paired.mjs --repo ../express-test --tasks scripts/test1/reply-long.json --arms standard,concise --out results/reply-length --run` | 6; 180 prompts, $2/prompt, up to $360 from prompt caps |
-| What does the setup load now? | `node scripts/baseline.mjs --normal-only --out results/baseline-current --run` | 3; $0.25/prompt |
+| Question                                            | Command                                                                                                                                                           | Sessions / caps                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Do terminal-only notices affect print-mode context? | `node scripts/notice-check.mjs --run`                                                                                                                             | 2; $0.25 per prompt                                                          |
+| Does shortening a truly 200k session help?          | `node scripts/paired.mjs --shared --repo ../express-test --tasks scripts/test1/shared-200k.json --out results/shared-200k --run`                                  | Up to 15; 150 prompts maximum, $2/prompt, $240 estimated total cap           |
+| Does compacting before a cold resume help?          | `node scripts/paired.mjs --cold --repo ../express-test --tasks scripts/test1/shared-long.json --threshold 100000 --idle-minutes 61 --out results/cold-long --run` | Up to 12; 129 prompts, $2/prompt, $240 estimated total cap; 366 idle minutes |
+| Can concise prose reduce total use without harm?    | `node scripts/paired.mjs --repo ../express-test --tasks scripts/test1/reply-long.json --arms standard,concise --out results/reply-length --run`                   | 6; 180 prompts, $2/prompt, up to $360 from prompt caps                       |
+| What does the setup load now?                       | `node scripts/baseline.mjs --normal-only --out results/baseline-current --run`                                                                                    | 3; $0.25/prompt                                                              |
 
 CLI caps can overshoot one request. The 200k workload reads relevant whole modules and
 regression files and runs verbose full-suite checks; it does not invent padding. Failure

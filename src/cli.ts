@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { scanHistory } from './usage.ts';
 import {
   applyChoice,
+  applyProjects,
   describe,
   queueHint,
   readState,
@@ -14,7 +15,7 @@ import {
   switchOff,
   switchOn,
 } from './autocompact.ts';
-import { chooseWindow } from './optimal.ts';
+import { chooseByProject, chooseWindow } from './optimal.ts';
 import { audit, renderAudit } from './audit.ts';
 import { createPlan } from './plans.ts';
 import { baselineResult, rememberBaseline, baselineGrowth } from './baseline-result.ts';
@@ -177,17 +178,35 @@ async function runAuto(): Promise<void> {
       console.log('Vigil auto-compact is disabled in config.json ("auto": false).');
       return;
     }
-    const choice = chooseWindow(await scanHistory(), readState().applied);
+    const history = await scanHistory();
+    const before = readState();
+    const choice = chooseWindow(history, before.applied);
+    const projects = chooseByProject(
+      history,
+      choice,
+      new Map(Object.entries(before.projects).map(([folder, record]) => [folder, record.applied])),
+    ).map((p) => ({ folder: p.folder, window: p.choice.window }));
     if (has('--dry-run')) {
-      console.log(has('--json') ? JSON.stringify(choice) : describe({ ...readState(), choice }));
+      console.log(
+        has('--json')
+          ? JSON.stringify({ ...choice, projects: projects.length })
+          : `${describe({ ...readState(), choice })}\nProjects that would get their own window: ${projects.length}`,
+      );
       return;
     }
     state = applyChoice(choice);
+    // Projects follow only while the main setting is ours to manage.
+    state = applyProjects(state.applied === null ? [] : projects);
     // Same daily step: one line, once ever, if unused agents weigh on every turn.
     if (has('--background') && settingsPath()) queueHint((await audit()).unusedAgents);
   }
   if (has('--background')) return;
-  console.log(has('--json') ? JSON.stringify(state) : describe(state));
+  // Folder names stay out of the output: only how many projects have their own window.
+  console.log(
+    has('--json')
+      ? JSON.stringify({ ...state, projects: Object.keys(state.projects).length })
+      : describe(state),
+  );
 }
 async function runKept(command: string): Promise<void> {
   const s = summarize(readLedger());

@@ -118,9 +118,9 @@ function replay(
   return { cost, compactions };
 }
 
-export function modelWindows(history: History, candidates = CANDIDATES) {
+export function modelWindows(history: History, candidates = CANDIDATES, kept?: number) {
   const sessions = mainSessions(history.turns);
-  const keptAbove = keptAboveStart(history, sessions);
+  const keptAbove = kept ?? keptAboveStart(history, sessions);
   const start = startNow(sessions);
   const table: Modelled[] = candidates.map((window) => {
     let total = 0;
@@ -135,12 +135,16 @@ export function modelWindows(history: History, candidates = CANDIDATES) {
   // A session comes back from compaction at start-up size plus what was kept, so a window too
   // close to that would compact again at once.
   const floor = start + keptAbove + ROOM + TRIGGER_MARGIN;
-  return { sessions, table, floor };
+  return { sessions, table, floor, keptAbove };
 }
 
 /** `current` is the window already in place: it is kept while it is still nearly the cheapest. */
-export function chooseWindow(history: History, current: number | null = null): Choice {
-  const { sessions, table, floor } = modelWindows(history);
+export function chooseWindow(
+  history: History,
+  current: number | null = null,
+  kept?: number,
+): Choice {
+  const { sessions, table, floor } = modelWindows(history, CANDIDATES, kept);
   const requests = sessions.reduce((n, s) => n + s.length, 0);
   const long = sessions.filter((s) => s.some((turn) => turn.context >= CANDIDATES[0])).length;
   const allowed = table.filter((row) => row.window >= floor);
@@ -173,4 +177,42 @@ export function chooseWindow(history: History, current: number | null = null): C
     requests,
     table,
   };
+}
+
+export type ProjectChoice = { folder: string; choice: Choice };
+
+/**
+ * A window for each project that has enough history of its own and whose best window differs from
+ * the person's overall one. Projects differ: one starts every session with 30k of instructions and
+ * tools, another with 90k, and the best window moves with that. `current` holds the windows
+ * already in place per folder, so a project keeps its window while it is still nearly the cheapest.
+ */
+export function chooseByProject(
+  history: History,
+  overall: Choice,
+  current: Map<string, number> = new Map(),
+): ProjectChoice[] {
+  const folders = history.folders;
+  if (!folders || overall.basis !== 'history') return [];
+  const kept = modelWindows(history).keptAbove;
+  const sessionsOf = new Map<string, Set<number>>();
+  for (const [session, folder] of folders) {
+    const set = sessionsOf.get(folder);
+    if (set) set.add(session);
+    else sessionsOf.set(folder, new Set([session]));
+  }
+  const out: ProjectChoice[] = [];
+  for (const [folder, sessions] of sessionsOf) {
+    const own: History = {
+      ...history,
+      turns: history.turns.filter((turn) => sessions.has(turn.session)),
+      compactions: history.compactions.filter(
+        (c) => c.session !== undefined && sessions.has(c.session),
+      ),
+    };
+    const choice = chooseWindow(own, current.get(folder) ?? null, kept);
+    if (choice.basis === 'history' && choice.window !== overall.window)
+      out.push({ folder, choice });
+  }
+  return out;
 }

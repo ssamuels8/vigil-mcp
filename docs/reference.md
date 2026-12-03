@@ -5,7 +5,7 @@ The [README](../README.md) is all most people need. This page is the full detail
 ## What it does automatically, in detail
 
 - **Sets one Claude Code setting.** At most once a day, in a separate process that no session waits
-  on, it reads your local session logs (numbers only), picks a window between 100k and 400k, and
+  on, it reads your local session logs (usage numbers and the folder each session ran in), picks a window between 100k and 400k, and
   writes `autoCompactWindow` in `~/.claude/settings.json`. With too little history it uses 150k.
   Claude Code compacts 20k below the number (measured).
   It never picks a window so small that compaction would loop.

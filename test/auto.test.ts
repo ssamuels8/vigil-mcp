@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
   applyChoice,
+  applyProjects,
   queueHint,
   readState,
   settingsPath,
   switchOff,
   takeNotice,
 } from '../src/autocompact.ts';
-import { chooseWindow, DEFAULT_WINDOW, type Choice } from '../src/optimal.ts';
+import { chooseByProject, chooseWindow, DEFAULT_WINDOW, type Choice } from '../src/optimal.ts';
 import type { History, Turn } from '../src/usage.ts';
 
 const hook = resolve(process.env.VIGIL_HOOK || join(import.meta.dirname, '../src/hook.ts'));
@@ -266,4 +267,99 @@ test('hook: a session start shows the owed line once, as a terminal notice only'
     assert.match(JSON.parse(first.stdout).terminalSequence, /set auto-compact to 150k/);
     assert.equal(runHook(input, env).stdout, '');
     assert.equal(runHook({ ...input, agent_id: 'sub' }, env).stdout, '');
+  }));
+
+test('projects: a project that starts heavy gets its own, larger window', () => {
+  const light = growing(6, 200, 30_000, 3_000);
+  const heavy = growing(6, 200, 95_000, 3_000).map((turn) => ({
+    ...turn,
+    session: turn.session + 6,
+  }));
+  const past = history([...light, ...heavy]);
+  past.folders = new Map(
+    [...Array(12).keys()].map((n) => [n, n < 6 ? '/work/light' : '/work/heavy']),
+  );
+  const overall = chooseWindow(past);
+  const own = chooseByProject(past, overall);
+  assert.ok(
+    own.every((p) => p.choice.window !== overall.window),
+    'only projects that differ are listed',
+  );
+  const lightWindow = own.find((p) => p.folder === '/work/light')?.choice.window ?? overall.window;
+  const heavyWindow = own.find((p) => p.folder === '/work/heavy')?.choice.window ?? overall.window;
+  assert.ok(heavyWindow > lightWindow, `heavy ${heavyWindow} should exceed light ${lightWindow}`);
+  assert.ok(heavyWindow >= 95_000 + 13_000 + 60_000 + 20_000, 'room to work after a compaction');
+  assert.deepEqual(
+    chooseByProject(history(light), overall),
+    [],
+    'no folders known, nothing listed',
+  );
+});
+
+test('projects: writes one key in the personal project file, respects the person, and undoes exactly', () =>
+  sandbox((claude) => {
+    writeFileSync(join(claude, 'settings.json'), '{}');
+    applyChoice(choice(150_000));
+    const projects = mkdtempSync(join(tmpdir(), 'vigil-projects-'));
+    // Claude Code tells git to ignore this file for the whole machine; the test must not lean on that.
+    const git = { global: process.env.GIT_CONFIG_GLOBAL, xdg: process.env.XDG_CONFIG_HOME };
+    process.env.GIT_CONFIG_GLOBAL = join(projects, 'no-gitconfig');
+    process.env.XDG_CONFIG_HOME = join(projects, 'no-xdg');
+    try {
+      const plain = join(projects, 'plain');
+      const existing = join(projects, 'existing');
+      const theirs = join(projects, 'theirs');
+      const repo = join(projects, 'repo');
+      for (const dir of [plain, existing, theirs, repo])
+        mkdirSync(join(dir, '.claude'), { recursive: true });
+      rmSync(join(plain, '.claude'), { recursive: true });
+      const file = (dir: string) => join(dir, '.claude', 'settings.local.json');
+      const before = JSON.stringify({ permissions: { allow: ['Bash(ls:*)'] } }, null, 2) + '\n';
+      writeFileSync(file(existing), before);
+      writeFileSync(file(theirs), JSON.stringify({ autoCompactWindow: 400_000 }));
+      spawnSync('git', ['init', '-q'], { cwd: repo });
+      const wanted = [plain, existing, theirs, repo, join(projects, 'gone')].map((folder) => ({
+        folder,
+        window: 250_000,
+      }));
+
+      const state = applyProjects(wanted);
+      assert.deepEqual(JSON.parse(readFileSync(file(plain), 'utf8')), {
+        autoCompactWindow: 250_000,
+      });
+      assert.deepEqual(JSON.parse(readFileSync(file(existing), 'utf8')), {
+        permissions: { allow: ['Bash(ls:*)'] },
+        autoCompactWindow: 250_000,
+      });
+      assert.equal(
+        JSON.parse(readFileSync(file(theirs), 'utf8')).autoCompactWindow,
+        400_000,
+        'their value stays',
+      );
+      assert.equal(existsSync(file(repo)), false, 'no new untracked file in a git project');
+      assert.deepEqual(Object.keys(state.projects).sort(), [existing, plain].sort());
+
+      applyProjects([{ folder: existing, window: 300_000 }]);
+      assert.equal(
+        existsSync(file(plain)),
+        false,
+        'a file we created is removed when no longer needed',
+      );
+      assert.equal(JSON.parse(readFileSync(file(existing), 'utf8')).autoCompactWindow, 300_000);
+
+      switchOff();
+      assert.equal(
+        readFileSync(file(existing), 'utf8'),
+        before,
+        'off restores the project file exactly',
+      );
+      assert.deepEqual(readState().projects, {});
+      assert.deepEqual(applyProjects(wanted).projects, {}, 'nothing is written while switched off');
+    } finally {
+      if (git.global === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+      else process.env.GIT_CONFIG_GLOBAL = git.global;
+      if (git.xdg === undefined) delete process.env.XDG_CONFIG_HOME;
+      else process.env.XDG_CONFIG_HOME = git.xdg;
+      rmSync(projects, { recursive: true, force: true });
+    }
   }));

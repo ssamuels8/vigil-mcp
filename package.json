@@ -1,7 +1,7 @@
 {
   "name": "vigil-mcp",
-  "version": "0.5.0",
-  "description": "Makes a Claude Code limit last longer: sets the auto-compact window from your own history. Local only, no network or telemetry.",
+  "version": "0.6.0",
+  "description": "Stretches a Claude Code limit automatically: calculates the cheapest auto-compact setting for each of your projects from your own history. Local only, no network or telemetry.",
   "repository": "github:ssamuels8/vigil-mcp",
   "bin": {
     "vigil-mcp": "scripts/install.mjs"
